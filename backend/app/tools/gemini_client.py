@@ -13,6 +13,8 @@ if settings.gemini_api_key_2 and settings.gemini_api_key_2 != "YOUR_SECOND_KEY_H
     _api_keys.append(settings.gemini_api_key_2)
 if settings.gemini_api_key_3 and settings.gemini_api_key_3 != "YOUR_THIRD_KEY_HERE":
     _api_keys.append(settings.gemini_api_key_3)
+if settings.gemini_api_key_4 and settings.gemini_api_key_4 != "YOUR_FOURTH_KEY_HERE":
+    _api_keys.append(settings.gemini_api_key_4)
 
 _call_counter = 0
 
@@ -71,10 +73,18 @@ def _try_repair_truncated_json(text: str) -> dict | list | None:
 
     repaired = text.rstrip()
     
-    # Remove trailing partial values
-    repaired = re.sub(r',\s*"[^"]*"?\s*:\s*"[^"]*$', '', repaired)
-    repaired = re.sub(r',\s*"[^"]*$', '', repaired)
-    repaired = re.sub(r':\s*"[^"]*$', ': ""', repaired)
+    # 1. Remove dangling partial key-value pairs where the value string was started but not finished
+    repaired = re.sub(r'(?:,\s*)?"[^"]*"\s*:\s*"[^"]*$', '', repaired)
+    
+    # 2. Remove dangling keys (with or without comma, colon, etc.)
+    # Example: `, "confidence":`   or   `"confidence":`
+    repaired = re.sub(r'(?:,\s*)?"[^"]*"\s*:\s*$', '', repaired)
+    
+    # 3. Remove dangling partial keys
+    # Example: `, "confid`
+    repaired = re.sub(r'(?:,\s*)?"[^"]*$', '', repaired)
+    
+    # 4. Remove trailing comma just in case
     repaired = re.sub(r',\s*$', '', repaired)
     
     # Close open brackets/braces
